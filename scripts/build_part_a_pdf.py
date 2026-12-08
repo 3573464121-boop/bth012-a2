@@ -210,19 +210,20 @@ story.extend([
     ),
     Paragraph('Game concept', styles['Subheading']),
     body(
-        'The player is the final lantern bearer. On a graphical 7 by 7 map, they must '
-        'recover the Dawn, Ember and Moon light shards, survive living-shadow hazards, '
-        'and return to the portal at the north side of the keep. The portal opens only '
-        'after all three shards have been collected.'
+        'The player is the final lantern bearer. Across three connected 7 by 7 regions, they must '
+        'recover nine light shards and survive living-shadow hazards. Each portal opens after its '
+        'three local shards are collected; the first two lead deeper into the keep and the final '
+        'portal completes the campaign.'
     ),
     Paragraph('How it plays', styles['Subheading']),
     bullet('<b>Start:</b> the welcome screen explains the story, objective and controls.'),
     bullet('<b>Move:</b> Arrow keys or WASD move one tile; touch controls offer the same actions.'),
-    bullet('<b>Explore:</b> walls reject movement, items collect once, and hazards cost one light.'),
-    bullet('<b>Finish:</b> zero light loses; reaching the portal with all shards wins; restart creates a clean session.'),
+    bullet('<b>Explore:</b> each hand-authored region has unique paths; walls reject movement, items collect once, and hazards cost one light.'),
+    bullet('<b>Progress:</b> each portal needs three local shards; entering it restores light and resets the local shard count for the next region.'),
+    bullet('<b>Finish:</b> zero light loses; the third completed portal wins; restart creates a clean campaign.'),
     Paragraph('Player feedback', styles['Subheading']),
     body(
-        'The game screen shows light, shard count, step count and a narrative status message. '
+        'The game screen shows light, local shard count, area progress, step count and a narrative status message. '
         'A pulsing portal, floating shards, drifting shadows, a breathing player lantern, '
         'damage shake and screen/result transitions provide more than the required three CSS animations. '
         'All presentation lives in an external stylesheet; JavaScript only changes semantic classes and DOM content.'
@@ -242,12 +243,12 @@ story.extend([
 
 table_data = [
     [table_header('Class'), table_header('Responsibility'), table_header('Methods: parameters -&gt; return')],
-    [small('<b>Game</b>'), small('Own state, turns and end rules.'), small('start() -&gt; void<br/>move(direction) -&gt; boolean<br/>resolveLocation(location) -&gt; void<br/>subscribe(listener) -&gt; Function<br/>getState() -&gt; object')],
-    [small('<b>World</b>'), small('Own and expose the map.'), small('createLumenKeep() -&gt; World<br/>key(x, y) -&gt; string<br/>get(x, y) -&gt; Location/null<br/>canEnter(x, y) -&gt; boolean<br/>*[Symbol.iterator]() -&gt; Iterator')],
+    [small('<b>Game</b>'), small('Own campaign state, turns and end rules.'), small('start() -&gt; void<br/>move(direction) -&gt; boolean<br/>resolveLocation(location) -&gt; void<br/>advanceArea() -&gt; void<br/>subscribe(listener) -&gt; Function<br/>getState() -&gt; object')],
+    [small('<b>World</b>'), small('Own and expose one campaign map.'), small('createLumenKeep(levelIndex) -&gt; World<br/>levelCount -&gt; number<br/>key(x, y) -&gt; string<br/>get(x, y) -&gt; Location/null<br/>canEnter(x, y) -&gt; boolean<br/>*[Symbol.iterator]() -&gt; Iterator')],
     [small('<b>Location</b>'), small('Represent one tile and contents.'), small('placeItem(item) -&gt; Location<br/>placeHazard(hazard) -&gt; Location<br/>removeItem() -&gt; Item/null')],
     [small('<b>Item</b>'), small('One collectible plus injected action.'), small('collect(player) -&gt; boolean')],
     [small('<b>Hazard</b>'), small('Single-use damaging obstacle.'), small('trigger(player) -&gt; number')],
-    [small('<b>Player</b>'), small('Coordinates, light and shards.'), small('moveTo(x, y) -&gt; void<br/>takeDamage(amount) -&gt; number<br/>collectShard() -&gt; number<br/>isAlive -&gt; boolean')],
+    [small('<b>Player</b>'), small('Coordinates, light and local shards.'), small('moveTo(x, y) -&gt; void<br/>prepareForArea(x, y) -&gt; void<br/>takeDamage(amount) -&gt; number<br/>collectShard() -&gt; number<br/>isAlive -&gt; boolean')],
     [small('<b>DomRenderer</b>'), small('Build and incrementally update semantic DOM screens.'), small('render(state, handlers) -&gt; void<br/>renderWelcome(handlers) -&gt; void<br/>renderGame(state, handlers) -&gt; void<br/>createBoard(state) -&gt; HTMLElement')],
     [small('<b>GameController</b>'), small('Connect input/fullscreen APIs.'), small('mount() -&gt; void<br/>unmount() -&gt; void<br/>toggleFullscreen() -&gt; Promise&lt;void&gt;')],
 ]
@@ -289,12 +290,12 @@ story.extend([
 tests_left = [
     '<b>Item.test.js</b> - data, one-time action.',
     '<b>Hazard.test.js</b> - damage, deactivation.',
-    '<b>Player.test.js</b> - movement, health, shards.',
+    '<b>Player.test.js</b> - movement, health, local reset.',
     '<b>Location.test.js</b> - tile contents.',
 ]
 tests_right = [
-    '<b>World.test.js</b> - map, bounds, generator.',
-    '<b>Game.test.js</b> - state transitions and rules.',
+    '<b>World.test.js</b> - maps, paths, generator.',
+    '<b>Game.test.js</b> - campaign transitions and rules.',
     '<b>DomRenderer.test.js</b> - mocked semantic DOM.',
     '<b>GameController.test.js</b> - input/fullscreen mocks.',
 ]
@@ -318,22 +319,24 @@ story.extend([
     Paragraph(
         "describe('Item'): stores descriptive data; applies collection once.<br/>"
         "describe('Hazard'): damages on first trigger; cannot trigger twice.<br/>"
-        "describe('Player'): starts with full health; moves; collects shards; health never drops below zero.<br/>"
+        "describe('Player'): starts with full health; moves; collects shards; resets for a new area; health never drops below zero.<br/>"
         "describe('Location'): has floor defaults; places/removes item; places hazard.<br/>"
-        "describe('World'): creates 7x7 keep; generator iterates in order; rejects walls/bounds; places 3 shards, 3 hazards and 1 portal.",
+        "describe('World'): creates three distinct 7x7 maps; generator iterates in order; rejects walls/bounds; "
+        "all passable tiles connect; every objective has a hazard-free route; invalid levels are rejected.",
         styles['CodeBlock'],
     ),
     Paragraph('Planned describe/it specifications - orchestration and Web APIs', styles['Subheading']),
     Paragraph(
         "describe('Game'): creates fresh session; unsubscribe closure; rejects blocked movement; collects/removes item; "
-        "hazard loss; portal win; locked portal.<br/>"
-        "describe('DomRenderer'): welcome handler; 49 map cells; touch closure; no inline styles.<br/>"
+        "hazard loss; locked portal; area transition; final portal win.<br/>"
+        "describe('DomRenderer'): welcome handler; 49 map cells; retained screen across area changes; touch closure; no inline styles.<br/>"
         "describe('GameController'): mounts/subscribes; maps Arrow/WASD; toggles mocked Fullscreen API; unmounts cleanly.",
         styles['CodeBlock'],
     ),
     Paragraph('Testing boundaries', styles['Subheading']),
     body(
-        'Model tests use real class instances and small deterministic worlds. Renderer tests use injected MockDocument '
+        'Model tests use real class instances and small deterministic worlds, including campaign-wide connectivity and '
+        'safe-route checks. Renderer tests use injected MockDocument '
         'and MockElement instances to inspect structure and dispatch clicks. Controller tests mock game/renderer collaborators '
         'and document fullscreen methods. No test requires a real browser, network access or timing-sensitive animation.'
     ),
@@ -348,12 +351,12 @@ story.extend([
 
 loop_rows = [
     ('01', 'Welcome', 'Render story, objective, controls and start action.'),
-    ('02', 'Initialize', 'Construct a fresh World and Player; publish initial state.'),
+    ('02', 'Initialize', 'Construct area one and a fresh Player; publish initial state.'),
     ('03', 'Input', 'Wait for Arrow/WASD, touch control or fullscreen command.'),
     ('04', 'Move', 'Reject walls/bounds or update coordinates and turn count.'),
     ('05', 'Resolve', 'Apply item, hazard and portal rules at the destination.'),
     ('06', 'Render', 'Publish state and update changed map cells, statistics and message DOM.'),
-    ('07', 'Continue', 'Repeat input, or show result and offer a clean restart.'),
+    ('07', 'Continue', 'Advance to the next area, repeat input, or show the final result and restart.'),
 ]
 loop_data = [[table_header('Step'), table_header('Phase'), table_header('Behavior')]] + [
     [small(f'<b>{number}</b>'), small(f'<b>{phase}</b>'), small(description)]
@@ -375,7 +378,7 @@ story.extend([
     loop_table,
     Spacer(1, 5 * mm),
     Paragraph('Definition of done', styles['Subheading']),
-    bullet('Welcome, graphical map and result flow work with keyboard and touch.'),
+    bullet('Welcome, three-map campaign and result flow work with keyboard and touch.'),
     bullet('Fullscreen can be toggled with F or the on-screen action.'),
     bullet('All styling is external CSS and at least three animations are visible.'),
     bullet('Game, World, Location, Item, Hazard and Player classes are used in the live application.'),
@@ -385,7 +388,7 @@ story.extend([
     Paragraph('Design intent', styles['Subheading']),
     body(
         'Lumen Keep is deliberately small enough to explain clearly in a 10-20 minute walkthrough, but complete '
-        'enough to demonstrate a full event-driven application. The deterministic map and isolated rules make tests '
+        'enough to demonstrate a full event-driven application. The deterministic maps and isolated rules make tests '
         'readable, while dependency injection keeps browser behavior testable without weakening the player experience.'
     ),
     Paragraph(

@@ -1,4 +1,5 @@
 import { Game } from '../src/Game.js'
+import { World } from '../src/models/World.js'
 import { DomRenderer } from '../src/ui/DomRenderer.js'
 import { MockDocument, MockElement } from './helpers/mockDom.js'
 
@@ -126,6 +127,27 @@ describe('DomRenderer', () => {
 
     expect(root.findByClass('icon-button').textContent).toBe('Exit fullscreen')
     expect(root.findByClass('icon-button').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('updates the area title, theme, map label, and progress without replacing the screen', () => {
+    const documentRef = new MockDocument()
+    const root = new MockElement('main')
+    const renderer = new DomRenderer({ documentRef, root })
+    const game = new Game()
+    game.start()
+    renderer.render(game.getState(), { start: vi.fn(), move: vi.fn(), fullscreen: vi.fn() })
+    const screen = root.findByClass('game-screen')
+
+    game.level = 1
+    game.world = World.createLumenKeep(1)
+    game.player.prepareForArea(game.world.start.x, game.world.start.y)
+    renderer.render(game.getState(), { start: vi.fn(), move: vi.fn(), fullscreen: vi.fn() })
+
+    expect(root.findByClass('game-screen')).toBe(screen)
+    expect(screen.className).toContain('theme-cloister')
+    expect(root.findByClass('screen-title').textContent).toBe('The moonlit cloister')
+    expect(root.findByClass('game-board').getAttribute('aria-label')).toBe('The moonlit cloister map')
+    expect(root.findAllByClass('stat-value')[3].textContent).toBe('2/3')
   })
 
   it('wires touch movement buttons through a closure', () => {

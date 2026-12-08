@@ -22,6 +22,12 @@ export class Player {
     return this.shards
   }
 
+  prepareForArea(x, y) {
+    this.moveTo(x, y)
+    this.health = this.maxHealth
+    this.shards = 0
+  }
+
   get isAlive() {
     return this.health > 0
   }

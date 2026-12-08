@@ -4,9 +4,9 @@
 
 ### 1. Game concept and gameplay
 
-Lumen Keep is a compact keyboard-controlled adventure played on a 7 by 7 graphical map. The player is the final lantern bearer in an abandoned keep. Their goal is to recover the Dawn, Ember and Moon light shards, survive three living-shadow hazards, and reach the portal at the north side of the map. The portal only opens after all three shards have been collected.
+Lumen Keep is a compact keyboard-controlled campaign played across three 7 by 7 graphical maps. The player is the final lantern bearer in an abandoned keep. Their goal is to clear the Ruined Court, Moonlit Cloister and Ember Vault by recovering three local light shards in each region, surviving shadow hazards, and reaching each portal. A portal opens only after its three local shards have been collected; the third portal wins the game.
 
-The welcome screen introduces the objective and controls. Starting the game creates a fresh `World` and `Player`, then shows the map, status information, controls and current narrative message. Arrow keys or WASD move one tile at a time. F toggles fullscreen. Touch buttons offer equivalent movement. Walls reject movement without advancing the turn. Entering an item tile collects it once. Entering an active hazard tile removes one light point and disables that hazard. Reaching zero light loses the game. Reaching the portal with all shards wins. Restart creates a new session.
+The welcome screen introduces the objective and controls. Starting the game creates the first `World` and a fresh `Player`, then shows the map, status information, area progress, controls and current narrative message. Arrow keys or WASD move one tile at a time. F toggles fullscreen. Touch buttons offer equivalent movement. Walls reject movement without advancing the turn. Entering an item tile collects it once. Entering an active hazard tile removes one light point and disables that hazard. Reaching zero light loses the game. A completed portal advances to the next region, restores light and resets the local shard counter; the final portal wins. Restart creates a new campaign.
 
 Visual feedback includes a pulsing portal, floating shard glow, drifting hazards, a breathing player lantern, a damage shake and screen/result transitions. All presentation is defined in external CSS. The map is accessible as a semantic grid with labels for its contents.
 
@@ -38,8 +38,8 @@ Visual feedback includes a pulsing portal, floating shard glow, drifting hazards
 2. `Hazard.test.js` - damage, deactivation and protection from duplicate triggers.
 3. `Player.test.js` - initial state, movement, shards, health floor and alive state.
 4. `Location.test.js` - defaults, item placement/removal and hazard placement.
-5. `World.test.js` - dimensions, generator iteration, walls/bounds and map content.
-6. `Game.test.js` - start, listener closure, blocked movement, collection, hazards, win and portal lock.
+5. `World.test.js` - dimensions, generator iteration, three unique layouts, connectivity, safe objective routes and map content.
+6. `Game.test.js` - start, listener closure, blocked movement, collection, hazards, area transitions, final win and portal lock.
 7. `DomRenderer.test.js` - welcome DOM, 49 map tiles, touch closures and absence of inline styles.
 8. `GameController.test.js` - keyboard mapping, subscription lifecycle and mocked Fullscreen API.
 
@@ -73,6 +73,9 @@ describe('World', () => {
   it('uses a generator to iterate locations in map order')
   it('rejects walls and out-of-bounds coordinates')
   it('places three shards, three hazards, and one portal')
+  it('provides three distinct campaign areas')
+  it('keeps every passable tile reachable in each area')
+  it('offers safe routes to every objective in each area')
 })
 
 describe('Game', () => {
@@ -83,6 +86,7 @@ describe('Game', () => {
   it('ends the game when a hazard extinguishes the player')
   it('wins only at the portal with all shards')
   it('keeps an under-equipped player in the game at the portal')
+  it('advances to a fresh area before allowing the final win')
 })
 
 describe('DomRenderer', () => {
@@ -103,11 +107,11 @@ describe('GameController', () => {
 ### 6. Gameplay loop
 
 1. Render the welcome screen.
-2. Start a new session: construct the world and player and publish initial state.
+2. Start a new campaign: construct area one and the player and publish initial state.
 3. Wait for keyboard or touch input.
 4. Convert input to a direction and ask `Game` to move.
 5. Reject walls/bounds, or update player coordinates and turn count.
-6. Resolve item, hazard and portal rules for the new location.
+6. Resolve item, hazard and portal rules; advance the area or finish the campaign when appropriate.
 7. Publish state and update the retained semantic map/status DOM without replacing focused controls.
 8. If won or lost, show the result and restart action; otherwise return to step 3.
 

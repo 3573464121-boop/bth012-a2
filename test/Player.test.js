@@ -25,4 +25,14 @@ describe('Player', () => {
     expect(player.takeDamage(10)).toBe(0)
     expect(player.isAlive).toBe(false)
   })
+
+  it('prepares for a new area with restored light and no shards', () => {
+    const player = new Player()
+    player.takeDamage(2)
+    player.collectShard()
+
+    player.prepareForArea(6, 6)
+
+    expect(player).toMatchObject({ x: 6, y: 6, health: 3, shards: 0 })
+  })
 })

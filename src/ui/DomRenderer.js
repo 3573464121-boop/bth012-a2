@@ -51,7 +51,7 @@ export class DomRenderer {
       this.document,
       'p',
       'story',
-      'The ruins have swallowed every flame but yours. Recover three light shards, survive the living shadows, and awaken the northern portal.',
+      'The ruins have swallowed every flame but yours. Restore three sealed regions, recover their light shards, and escape through the final portal.',
     )
     const startButton = createElement(this.document, 'button', 'primary-button', 'Enter the keep')
     startButton.type = 'button'
@@ -82,13 +82,15 @@ export class DomRenderer {
 
     const content = createElement(this.document, 'div', 'game-layout')
     const boardWrap = createElement(this.document, 'div', 'board-wrap')
-    boardWrap.append(this.createBoard(state.world))
+    const board = this.createBoard(state.world)
+    boardWrap.append(board)
 
     const sidePanel = createElement(this.document, 'aside', 'side-panel')
     const stats = createElement(this.document, 'div', 'stats')
     const healthValue = this.createStat(stats, 'Light')
     const shardsValue = this.createStat(stats, 'Shards')
     const turnsValue = this.createStat(stats, 'Steps')
+    const areaValue = this.createStat(stats, 'Area')
     const message = createElement(this.document, 'p', 'game-message')
     message.setAttribute('role', 'status')
     message.setAttribute('aria-live', 'polite')
@@ -108,6 +110,8 @@ export class DomRenderer {
       healthValue,
       shardsValue,
       turnsValue,
+      areaValue,
+      board,
       message,
       resultHost,
       moveButtons,
@@ -144,17 +148,19 @@ export class DomRenderer {
     const tookDamage = this.previousHealth !== null && state.player.health < this.previousHealth
     const enteredResult = this.previousStatus === 'playing' && state.status !== 'playing'
 
-    view.screen.className = `screen game-screen status-${state.status}${animateEntry ? ' screen-enter' : ''}`
+    view.screen.className = `screen game-screen theme-${state.world.theme} status-${state.status}${animateEntry ? ' screen-enter' : ''}`
     if (tookDamage) {
       void view.screen.offsetWidth
       view.screen.className += ' is-damaged'
     }
 
-    view.title.textContent = state.status === 'playing' ? 'The ruined court' : 'The lantern’s fate'
+    view.title.textContent = state.status === 'playing' ? state.world.name : 'The lantern’s fate'
     view.healthValue.textContent = `${state.player.health}/${state.player.maxHealth}`
-    view.shardsValue.textContent = `${state.player.shards}/3`
+    view.shardsValue.textContent = `${state.player.shards}/${state.world.requiredShards}`
     view.turnsValue.textContent = String(state.turn)
+    view.areaValue.textContent = `${state.area}/${state.totalAreas}`
     view.message.textContent = state.message
+    view.board.setAttribute('aria-label', `${state.world.name} map`)
 
     for (const location of state.world) {
       this.updateTile(this.tiles.get(World.key(location.x, location.y)), location, state.player)
@@ -249,9 +255,9 @@ export class DomRenderer {
     const legend = createElement(this.document, 'div', 'legend')
     legend.append(
       createElement(this.document, 'h2', 'panel-title', 'Field notes'),
-      createElement(this.document, 'p', 'legend-line', '✦ Light shard — collect all three'),
+      createElement(this.document, 'p', 'legend-line', '✦ Light shard — collect three per area'),
       createElement(this.document, 'p', 'legend-line', '◆ Living shadow — costs one light'),
-      createElement(this.document, 'p', 'legend-line', '◌ Portal — your final destination'),
+      createElement(this.document, 'p', 'legend-line', '◌ Portal — opens the way forward'),
     )
     return legend
   }

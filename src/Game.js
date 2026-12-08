@@ -9,14 +9,19 @@ const DIRECTIONS = {
 }
 
 export class Game {
-  constructor({ worldFactory = World.createLumenKeep } = {}) {
+  constructor({
+    worldFactory = (level) => World.createLumenKeep(level),
+    totalLevels = World.levelCount,
+  } = {}) {
     this.worldFactory = worldFactory
+    this.totalLevels = totalLevels
     this.listeners = new Set()
     this.status = 'welcome'
     this.message = 'The keep is waiting.'
     this.turn = 0
     this.world = null
     this.player = null
+    this.level = 0
   }
 
   subscribe(listener) {
@@ -29,10 +34,11 @@ export class Game {
   }
 
   start() {
-    this.world = this.worldFactory()
-    this.player = new Player()
+    this.level = 0
+    this.world = this.worldFactory(this.level)
+    this.player = new Player(this.world.start)
     this.status = 'playing'
-    this.message = 'Find the three light shards and reach the northern portal.'
+    this.message = this.world.intro
     this.turn = 0
     this.notify()
   }
@@ -63,7 +69,7 @@ export class Game {
     this.message = 'The lantern hums softly.'
 
     if (location.item?.collect(this.player)) {
-      this.message = `${location.item.name} recovered (${this.player.shards}/3).`
+      this.message = `${location.item.name} recovered (${this.player.shards}/${this.world.requiredShards}).`
       location.removeItem()
     }
 
@@ -79,13 +85,25 @@ export class Game {
     }
 
     if (location.type === 'portal') {
-      if (this.player.shards === 3) {
-        this.status = 'won'
-        this.message = 'The portal awakens. Lumen Keep is free!'
+      if (this.player.shards === this.world.requiredShards) {
+        if (this.level < this.totalLevels - 1) {
+          this.advanceArea()
+        } else {
+          this.status = 'won'
+          this.message = 'The final portal awakens. Lumen Keep is free!'
+        }
       } else {
-        this.message = `The portal needs ${3 - this.player.shards} more shard${this.player.shards === 2 ? '' : 's'}.`
+        const missingShards = this.world.requiredShards - this.player.shards
+        this.message = `The portal needs ${missingShards} more shard${missingShards === 1 ? '' : 's'}.`
       }
     }
+  }
+
+  advanceArea() {
+    this.level += 1
+    this.world = this.worldFactory(this.level)
+    this.player.prepareForArea(this.world.start.x, this.world.start.y)
+    this.message = this.world.intro
   }
 
   getState() {
@@ -93,6 +111,8 @@ export class Game {
       status: this.status,
       message: this.message,
       turn: this.turn,
+      area: this.level + 1,
+      totalAreas: this.totalLevels,
       world: this.world,
       player: this.player,
     }

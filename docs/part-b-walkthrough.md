@@ -5,7 +5,7 @@ Target length: 12-15 minutes (required range: 10-20 minutes).
 ## 1. Introduction and goal (1 minute)
 
 - Introduce **Lumen Keep: The Last Lantern**.
-- State the objective: collect three light shards, survive shadows and unlock the northern portal.
+- State the objective: clear three regions by collecting three local shards in each, survive shadows and escape through the final portal.
 - Show the public GitHub repository and GitHub Pages URL.
 
 ## 2. Gameplay demonstration (3 minutes)
@@ -15,7 +15,8 @@ Target length: 12-15 minutes (required range: 10-20 minutes).
 - Collect one shard and point out status/message updates.
 - Enter one hazard to show health loss and its single-use behavior.
 - Visit the portal before collecting everything to show its locked message.
-- Complete the route and show the win screen and restart.
+- Complete the first area to demonstrate the area transition, restored light and reset shard counter.
+- Briefly show the Moonlit Cloister and Ember Vault layouts, then show the final win screen and restart.
 
 ## 3. Code structure (3 minutes)
 
@@ -30,6 +31,7 @@ Target length: 12-15 minutes (required range: 10-20 minutes).
 
 - Run `npm test` and show all test files passing.
 - Pair `World.test.js` with the iterator and map creation code.
+- Show the campaign tests that verify three unique layouts, map connectivity and hazard-free routes to every objective.
 - Pair `Game.test.js` with movement, item, hazard and portal rules.
 - Pair `DomRenderer.test.js` with `MockDocument`/`MockElement` and the 49-cell assertion.
 - Pair `GameController.test.js` with Arrow/WASD and mocked Fullscreen API tests.
@@ -46,7 +48,7 @@ Target length: 12-15 minutes (required range: 10-20 minutes).
 - Challenge: keeping game rules independent of the DOM while avoiding disruptive full-screen rebuilds. Solution: state snapshots, retained DOM references and targeted updates.
 - Challenge: testing browser behavior in Node. Solution: focused hand-written DOM and Fullscreen API mocks.
 - Learning: generators can hide collection storage; closures make unsubscribe behavior precise; clear class boundaries make both rendering and tests simpler.
-- If improving the game later: add sound controls, multiple maps and saved progress without changing core class responsibilities.
+- If improving the game later: add sound controls and saved campaign progress without changing core class responsibilities.
 
 ## Recording checklist
 

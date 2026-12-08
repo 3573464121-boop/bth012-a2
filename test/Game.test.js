@@ -15,7 +15,7 @@ const createSmallWorld = () => {
 
 describe('Game', () => {
   it('starts in the welcome state and creates a fresh session', () => {
-    const game = new Game({ worldFactory: createSmallWorld })
+    const game = new Game({ worldFactory: createSmallWorld, totalLevels: 1 })
 
     expect(game.status).toBe('welcome')
     game.start()
@@ -26,7 +26,7 @@ describe('Game', () => {
   })
 
   it('uses a closure to unsubscribe state listeners', () => {
-    const game = new Game({ worldFactory: createSmallWorld })
+    const game = new Game({ worldFactory: createSmallWorld, totalLevels: 1 })
     const listener = vi.fn()
     const unsubscribe = game.subscribe(listener)
 
@@ -38,7 +38,7 @@ describe('Game', () => {
   })
 
   it('rejects blocked movement without spending a turn', () => {
-    const game = new Game({ worldFactory: createSmallWorld })
+    const game = new Game({ worldFactory: createSmallWorld, totalLevels: 1 })
     game.start()
     game.player.moveTo(0, 0)
 
@@ -56,7 +56,7 @@ describe('Game', () => {
       description: 'Test light',
       onCollect: (player) => player.collectShard(),
     }))
-    const game = new Game({ worldFactory: () => world })
+    const game = new Game({ worldFactory: () => world, totalLevels: 1 })
     game.start()
     game.player.moveTo(0, 0)
 
@@ -69,7 +69,7 @@ describe('Game', () => {
   it('ends the game when a hazard extinguishes the player', () => {
     const world = createSmallWorld()
     world.get(0, 1).placeHazard(new Hazard({ id: 'fatal', damage: 3 }))
-    const game = new Game({ worldFactory: () => world })
+    const game = new Game({ worldFactory: () => world, totalLevels: 1 })
     game.start()
     game.player.moveTo(0, 0)
 
@@ -80,7 +80,7 @@ describe('Game', () => {
   })
 
   it('wins only when the player reaches the portal with all shards', () => {
-    const game = new Game({ worldFactory: createSmallWorld })
+    const game = new Game({ worldFactory: createSmallWorld, totalLevels: 1 })
     game.start()
     game.player.shards = 3
     game.player.moveTo(0, 1)
@@ -92,7 +92,7 @@ describe('Game', () => {
   })
 
   it('keeps an under-equipped player in the game at the portal', () => {
-    const game = new Game({ worldFactory: createSmallWorld })
+    const game = new Game({ worldFactory: createSmallWorld, totalLevels: 1 })
     game.start()
     game.player.shards = 1
     game.player.moveTo(0, 1)
@@ -101,5 +101,26 @@ describe('Game', () => {
 
     expect(game.status).toBe('playing')
     expect(game.message).toContain('2 more shards')
+  })
+
+  it('advances to a fresh area before allowing the final win', () => {
+    const worldFactory = vi.fn(() => createSmallWorld())
+    const game = new Game({ worldFactory, totalLevels: 2 })
+    game.start()
+    game.player.health = 1
+    game.player.shards = 3
+    game.player.moveTo(0, 1)
+
+    game.move('up')
+
+    expect(game.status).toBe('playing')
+    expect(game.level).toBe(1)
+    expect(game.player).toMatchObject({ x: 0, y: 1, health: 3, shards: 0 })
+    expect(worldFactory).toHaveBeenLastCalledWith(1)
+
+    game.player.shards = 3
+    game.move('up')
+
+    expect(game.status).toBe('won')
   })
 })
