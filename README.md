@@ -2,6 +2,8 @@
 
 An original keyboard-controlled web adventure created for BTH012 Assignment 2. Guide the last lantern bearer through a ruined 7×7 keep, collect three light shards, survive living shadows, and return to the northern portal.
 
+**Play online:** <https://3573464121-boop.github.io/bth012-a2/>
+
 ## Run locally
 
 ```console
