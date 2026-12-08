@@ -248,7 +248,7 @@ table_data = [
     [small('<b>Item</b>'), small('One collectible plus injected action.'), small('collect(player) -&gt; boolean')],
     [small('<b>Hazard</b>'), small('Single-use damaging obstacle.'), small('trigger(player) -&gt; number')],
     [small('<b>Player</b>'), small('Coordinates, light and shards.'), small('moveTo(x, y) -&gt; void<br/>takeDamage(amount) -&gt; number<br/>collectShard() -&gt; number<br/>isAlive -&gt; boolean')],
-    [small('<b>DomRenderer</b>'), small('Build semantic DOM screens.'), small('render(state, handlers) -&gt; void<br/>renderWelcome(handlers) -&gt; void<br/>renderGame(state, handlers) -&gt; void<br/>createBoard(state) -&gt; HTMLElement')],
+    [small('<b>DomRenderer</b>'), small('Build and incrementally update semantic DOM screens.'), small('render(state, handlers) -&gt; void<br/>renderWelcome(handlers) -&gt; void<br/>renderGame(state, handlers) -&gt; void<br/>createBoard(state) -&gt; HTMLElement')],
     [small('<b>GameController</b>'), small('Connect input/fullscreen APIs.'), small('mount() -&gt; void<br/>unmount() -&gt; void<br/>toggleFullscreen() -&gt; Promise&lt;void&gt;')],
 ]
 
@@ -352,7 +352,7 @@ loop_rows = [
     ('03', 'Input', 'Wait for Arrow/WASD, touch control or fullscreen command.'),
     ('04', 'Move', 'Reject walls/bounds or update coordinates and turn count.'),
     ('05', 'Resolve', 'Apply item, hazard and portal rules at the destination.'),
-    ('06', 'Render', 'Publish state and rebuild map, statistics and message DOM.'),
+    ('06', 'Render', 'Publish state and update changed map cells, statistics and message DOM.'),
     ('07', 'Continue', 'Repeat input, or show result and offer a clean restart.'),
 ]
 loop_data = [[table_header('Step'), table_header('Phase'), table_header('Behavior')]] + [

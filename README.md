@@ -21,6 +21,8 @@ npm run check
 
 The project uses native JavaScript ES modules, HTML5 DOM APIs and CSS. No runtime framework is required.
 
+The game view keeps a stable DOM while state changes, so keyboard/touch focus and long-running CSS animations remain uninterrupted. Only changed map cells and status values are updated.
+
 ## Structure
 
 - `src/models/` contains `World`, `Location`, `Item`, `Hazard`, and `Player`.

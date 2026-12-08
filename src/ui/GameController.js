@@ -26,7 +26,7 @@ export class GameController {
     }
     this.handleKeydown = (event) => {
       const direction = KEY_DIRECTIONS[event.key]
-      if (direction) {
+      if (direction && this.game.getState().status === 'playing') {
         event.preventDefault()
         this.game.move(direction)
       } else if (event.key === 'f' || event.key === 'F') {
@@ -34,25 +34,36 @@ export class GameController {
         this.toggleFullscreen()
       }
     }
+    this.handleFullscreenChange = () => {
+      this.renderer.setFullscreenState?.(Boolean(this.document.fullscreenElement))
+    }
   }
 
   mount() {
-    this.unsubscribe = this.game.subscribe((state) => this.renderer.render(state, this.handlers))
+    const render = (state) => {
+      this.renderer.render(state, this.handlers)
+      this.handleFullscreenChange()
+    }
+    this.unsubscribe = this.game.subscribe(render)
     this.document.addEventListener('keydown', this.handleKeydown)
-    this.renderer.render(this.game.getState(), this.handlers)
+    this.document.addEventListener('fullscreenchange', this.handleFullscreenChange)
+    render(this.game.getState())
   }
 
   unmount() {
     this.unsubscribe?.()
     this.document.removeEventListener('keydown', this.handleKeydown)
+    this.document.removeEventListener('fullscreenchange', this.handleFullscreenChange)
   }
 
   async toggleFullscreen() {
     if (this.document.fullscreenElement) {
       await this.document.exitFullscreen?.()
+      this.handleFullscreenChange()
       return
     }
 
     await this.fullscreenTarget.requestFullscreen?.()
+    this.handleFullscreenChange()
   }
 }

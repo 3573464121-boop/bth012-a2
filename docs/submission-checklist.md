@@ -22,6 +22,8 @@
 - [x] Comprehensive Vitest tests with mocked DOM/Web APIs.
 - [x] ESLint configured for zero warnings/errors.
 - [x] GitHub Pages deployment workflow.
+- [x] Stable incremental DOM updates preserve focus and animation continuity.
+- [x] Terminal-state focus, disabled controls, damage feedback and 320px layout verified.
 - [x] Public GitHub repository created and pushed: <https://github.com/3573464121-boop/bth012-a2>
 - [x] GitHub Pages deployment verified: <https://3573464121-boop.github.io/bth012-a2/>
 - [ ] Exact final commit URL copied into Canvas.

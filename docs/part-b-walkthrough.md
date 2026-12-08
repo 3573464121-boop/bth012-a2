@@ -22,6 +22,7 @@ Target length: 12-15 minutes (required range: 10-20 minutes).
 - Show `index.html`, external `styles/main.css`, `src/main.js` and the ES6 imports.
 - Explain the six required classes: `Game`, `World`, `Location`, `Item`, `Hazard`, `Player`.
 - Show how `Game` owns rules while `DomRenderer` and `GameController` own browser interaction.
+- Demonstrate that `DomRenderer` retains the game screen and updates only changed cells/status values, preserving focus and animation continuity.
 - Point to the generator in `World`, arrow functions in handlers/actions and the unsubscribe closure in `Game.subscribe()`.
 - Mention that presentation uses CSS classes rather than inline or injected styles.
 
@@ -42,7 +43,7 @@ Target length: 12-15 minutes (required range: 10-20 minutes).
 
 ## 6. Challenges and reflection (2 minutes)
 
-- Challenge: keeping game rules independent of the DOM. Solution: state snapshots plus dependency injection.
+- Challenge: keeping game rules independent of the DOM while avoiding disruptive full-screen rebuilds. Solution: state snapshots, retained DOM references and targeted updates.
 - Challenge: testing browser behavior in Node. Solution: focused hand-written DOM and Fullscreen API mocks.
 - Learning: generators can hide collection storage; closures make unsubscribe behavior precise; clear class boundaries make both rendering and tests simpler.
 - If improving the game later: add sound controls, multiple maps and saved progress without changing core class responsibilities.

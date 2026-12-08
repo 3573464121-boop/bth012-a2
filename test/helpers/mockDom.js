@@ -1,6 +1,7 @@
 export class MockElement {
-  constructor(tagName) {
+  constructor(tagName, ownerDocument = null) {
     this.tagName = tagName.toUpperCase()
+    this.ownerDocument = ownerDocument
     this.children = []
     this.attributes = new Map()
     this.listeners = new Map()
@@ -11,6 +12,8 @@ export class MockElement {
     this.src = ''
     this.alt = ''
     this.draggable = true
+    this.disabled = false
+    this.offsetWidth = 100
   }
 
   append(...children) {
@@ -40,7 +43,15 @@ export class MockElement {
   }
 
   click() {
+    if (this.disabled) return
+    this.focus()
     this.listeners.get('click')?.({ target: this })
+  }
+
+  focus() {
+    if (this.ownerDocument) {
+      this.ownerDocument.activeElement = this
+    }
   }
 
   findByClass(className) {
@@ -68,11 +79,12 @@ export class MockDocument {
   constructor() {
     this.listeners = new Map()
     this.fullscreenElement = null
-    this.documentElement = new MockElement('html')
+    this.activeElement = null
+    this.documentElement = new MockElement('html', this)
   }
 
   createElement(tagName) {
-    return new MockElement(tagName)
+    return new MockElement(tagName, this)
   }
 
   addEventListener(type, listener) {

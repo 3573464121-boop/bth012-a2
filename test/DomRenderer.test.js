@@ -57,6 +57,77 @@ describe('DomRenderer', () => {
     expect(root.findByClass('game-screen').className).not.toContain('screen-enter')
   })
 
+  it('keeps the game interface and focused control stable between moves', () => {
+    const documentRef = new MockDocument()
+    const root = new MockElement('main')
+    const renderer = new DomRenderer({ documentRef, root })
+    const game = new Game()
+    const handlers = {
+      start: vi.fn(),
+      move: (direction) => game.move(direction),
+      fullscreen: vi.fn(),
+    }
+    game.start()
+    renderer.render(game.getState(), handlers)
+    const screen = root.findByClass('game-screen')
+    const moveButton = root.findByClass('move-right')
+
+    moveButton.click()
+    renderer.render(game.getState(), handlers)
+
+    expect(root.findByClass('game-screen')).toBe(screen)
+    expect(root.findByClass('move-right')).toBe(moveButton)
+    expect(documentRef.activeElement).toBe(moveButton)
+  })
+
+  it('shows damage feedback whenever the player loses health', () => {
+    const documentRef = new MockDocument()
+    const root = new MockElement('main')
+    const renderer = new DomRenderer({ documentRef, root })
+    const game = new Game()
+    const handlers = { start: vi.fn(), move: vi.fn(), fullscreen: vi.fn() }
+    game.start()
+    renderer.render(game.getState(), handlers)
+
+    game.move('up')
+    renderer.render(game.getState(), handlers)
+    game.move('right')
+    renderer.render(game.getState(), handlers)
+
+    expect(root.findByClass('game-screen').className).toContain('is-damaged')
+  })
+
+  it('disables movement and focuses the result when the game ends', () => {
+    const documentRef = new MockDocument()
+    const root = new MockElement('main')
+    const renderer = new DomRenderer({ documentRef, root })
+    const game = new Game()
+    const handlers = { start: vi.fn(), move: vi.fn(), fullscreen: vi.fn() }
+    game.start()
+    renderer.render(game.getState(), handlers)
+
+    game.status = 'won'
+    game.message = 'The keep is free.'
+    renderer.render(game.getState(), handlers)
+
+    expect(root.findAllByClass('move-button').every((button) => button.disabled)).toBe(true)
+    expect(documentRef.activeElement).toBe(root.findByClass('result-card'))
+  })
+
+  it('updates the fullscreen control state', () => {
+    const documentRef = new MockDocument()
+    const root = new MockElement('main')
+    const renderer = new DomRenderer({ documentRef, root })
+    const game = new Game()
+    game.start()
+    renderer.render(game.getState(), { start: vi.fn(), move: vi.fn(), fullscreen: vi.fn() })
+
+    renderer.setFullscreenState(true)
+
+    expect(root.findByClass('icon-button').textContent).toBe('Exit fullscreen')
+    expect(root.findByClass('icon-button').getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('wires touch movement buttons through a closure', () => {
     const documentRef = new MockDocument()
     const root = new MockElement('main')

@@ -1,3 +1,5 @@
+import { World } from '../models/World.js'
+
 const createElement = (documentRef, tag, className, text = '') => {
   const element = documentRef.createElement(tag)
   element.className = className
@@ -10,20 +12,31 @@ export class DomRenderer {
     this.document = documentRef
     this.root = root
     this.previousStatus = null
+    this.previousHealth = null
+    this.gameView = null
   }
 
   render(state, handlers) {
-    const animateGameEntry = this.previousStatus === 'welcome' && state.status === 'playing'
-    this.root.replaceChildren()
-
     if (state.status === 'welcome') {
-      this.renderWelcome(handlers)
+      if (this.previousStatus !== 'welcome') {
+        this.root.replaceChildren()
+        this.gameView = null
+        this.renderWelcome(handlers)
+      }
       this.previousStatus = state.status
+      this.previousHealth = null
       return
     }
 
-    this.renderGame(state, handlers, animateGameEntry)
+    if (!this.gameView) {
+      this.root.replaceChildren()
+      this.renderGame(state, handlers)
+    } else {
+      this.updateGame(state)
+    }
+
     this.previousStatus = state.status
+    this.previousHealth = state.player.health
   }
 
   renderWelcome(handlers) {
@@ -49,19 +62,17 @@ export class DomRenderer {
     this.root.append(screen)
   }
 
-  renderGame(state, handlers, animateEntry = false) {
-    const entryClass = animateEntry ? ' screen-enter' : ''
-    const screen = createElement(this.document, 'section', `screen game-screen status-${state.status}${entryClass}`)
+  renderGame(state, handlers) {
+    const screen = createElement(this.document, 'section', 'screen game-screen screen-enter')
     const header = createElement(this.document, 'header', 'game-header')
     const heading = createElement(this.document, 'div', 'heading-group')
-    heading.append(
-      createElement(this.document, 'p', 'eyebrow', 'Lumen Keep'),
-      createElement(this.document, 'h1', 'screen-title', state.status === 'playing' ? 'The ruined court' : 'The lantern’s fate'),
-    )
+    const title = createElement(this.document, 'h1', 'screen-title')
+    heading.append(createElement(this.document, 'p', 'eyebrow', 'Lumen Keep'), title)
 
     const actions = createElement(this.document, 'div', 'header-actions')
     const fullscreenButton = createElement(this.document, 'button', 'icon-button', 'Fullscreen')
     fullscreenButton.type = 'button'
+    fullscreenButton.setAttribute('aria-pressed', 'false')
     fullscreenButton.addEventListener('click', handlers.fullscreen)
     const restartButton = createElement(this.document, 'button', 'icon-button', 'Restart')
     restartButton.type = 'button'
@@ -71,57 +82,150 @@ export class DomRenderer {
 
     const content = createElement(this.document, 'div', 'game-layout')
     const boardWrap = createElement(this.document, 'div', 'board-wrap')
-    boardWrap.append(this.createBoard(state))
-    const sidePanel = this.createSidePanel(state, handlers)
+    boardWrap.append(this.createBoard(state.world))
+
+    const sidePanel = createElement(this.document, 'aside', 'side-panel')
+    const stats = createElement(this.document, 'div', 'stats')
+    const healthValue = this.createStat(stats, 'Light')
+    const shardsValue = this.createStat(stats, 'Shards')
+    const turnsValue = this.createStat(stats, 'Steps')
+    const message = createElement(this.document, 'p', 'game-message')
+    message.setAttribute('role', 'status')
+    message.setAttribute('aria-live', 'polite')
+    const resultHost = createElement(this.document, 'div', 'result-host')
+    const legend = this.createLegend()
+    const { controls, buttons: moveButtons } = this.createTouchControls(handlers)
+    sidePanel.append(stats, message, resultHost, legend, controls)
+
     content.append(boardWrap, sidePanel)
     screen.append(header, content)
     this.root.append(screen)
+
+    this.gameView = {
+      screen,
+      title,
+      fullscreenButton,
+      healthValue,
+      shardsValue,
+      turnsValue,
+      message,
+      resultHost,
+      moveButtons,
+      restart: handlers.start,
+    }
+    this.updateGame(state, { animateEntry: true })
   }
 
-  createBoard(state) {
+  createBoard(world) {
     const board = createElement(this.document, 'div', 'game-board')
     board.setAttribute('role', 'grid')
     board.setAttribute('aria-label', 'Lumen Keep map')
+    this.tiles = new Map()
     let row = null
 
-    for (const location of state.world) {
+    for (const location of world) {
       if (location.x === 0) {
         row = createElement(this.document, 'div', 'map-row')
         row.setAttribute('role', 'row')
         board.append(row)
       }
 
-      const classes = ['tile', `tile-${location.type}`]
-      const isPlayer = location.x === state.player.x && location.y === state.player.y
-
-      if (location.hazard?.active) {
-        classes.push('has-hazard')
-      }
-      if (isPlayer) {
-        classes.push('has-player')
-      }
-
-      const tile = createElement(this.document, 'div', classes.join(' '))
+      const tile = createElement(this.document, 'div', 'tile')
       tile.setAttribute('role', 'gridcell')
-      tile.setAttribute('aria-label', this.describeLocation(location, isPlayer))
-
-      if (location.type === 'portal') {
-        tile.append(this.createSprite('assets/portal.svg', 'Portal', 'sprite sprite-portal'))
-      }
-      if (location.item) {
-        tile.append(this.createSprite('assets/shard.svg', location.item.name, 'sprite sprite-shard'))
-      }
-      if (location.hazard?.active) {
-        tile.append(this.createSprite('assets/shadow.svg', location.hazard.name, 'sprite sprite-shadow'))
-      }
-      if (isPlayer) {
-        tile.append(this.createSprite('assets/lantern-bearer.svg', 'Lantern bearer', 'sprite sprite-player'))
-      }
-
+      this.tiles.set(World.key(location.x, location.y), tile)
       row.append(tile)
     }
 
     return board
+  }
+
+  updateGame(state, { animateEntry = false } = {}) {
+    const view = this.gameView
+    const tookDamage = this.previousHealth !== null && state.player.health < this.previousHealth
+    const enteredResult = this.previousStatus === 'playing' && state.status !== 'playing'
+
+    view.screen.className = `screen game-screen status-${state.status}${animateEntry ? ' screen-enter' : ''}`
+    if (tookDamage) {
+      void view.screen.offsetWidth
+      view.screen.className += ' is-damaged'
+    }
+
+    view.title.textContent = state.status === 'playing' ? 'The ruined court' : 'The lantern’s fate'
+    view.healthValue.textContent = `${state.player.health}/${state.player.maxHealth}`
+    view.shardsValue.textContent = `${state.player.shards}/3`
+    view.turnsValue.textContent = String(state.turn)
+    view.message.textContent = state.message
+
+    for (const location of state.world) {
+      this.updateTile(this.tiles.get(World.key(location.x, location.y)), location, state.player)
+    }
+
+    const controlsDisabled = state.status !== 'playing'
+    view.moveButtons.forEach((button) => {
+      button.disabled = controlsDisabled
+    })
+    this.updateResult(state, enteredResult)
+  }
+
+  updateTile(tile, location, player) {
+    const isPlayer = location.x === player.x && location.y === player.y
+    const renderKey = [
+      location.type,
+      location.item?.id ?? '',
+      location.hazard?.active ? location.hazard.id : '',
+      isPlayer ? 'player' : '',
+    ].join('|')
+
+    if (tile.getAttribute('data-render-key') === renderKey) {
+      return
+    }
+
+    const classes = ['tile', `tile-${location.type}`]
+    if (location.hazard?.active) classes.push('has-hazard')
+    if (isPlayer) classes.push('has-player')
+    tile.className = classes.join(' ')
+    tile.setAttribute('aria-label', this.describeLocation(location, isPlayer))
+    tile.setAttribute('data-render-key', renderKey)
+    tile.replaceChildren()
+
+    if (location.type === 'portal') {
+      tile.append(this.createSprite('assets/portal.svg', 'Portal', 'sprite sprite-portal'))
+    }
+    if (location.item) {
+      tile.append(this.createSprite('assets/shard.svg', location.item.name, 'sprite sprite-shard'))
+    }
+    if (location.hazard?.active) {
+      tile.append(this.createSprite('assets/shadow.svg', location.hazard.name, 'sprite sprite-shadow'))
+    }
+    if (isPlayer) {
+      tile.append(this.createSprite('assets/lantern-bearer.svg', 'Lantern bearer', 'sprite sprite-player'))
+    }
+  }
+
+  updateResult(state, shouldFocus) {
+    const host = this.gameView.resultHost
+    if (state.status === 'playing') {
+      host.replaceChildren()
+      return
+    }
+
+    if (host.children.length === 0) {
+      const result = createElement(this.document, 'div', 'result-card')
+      result.setAttribute('tabindex', '-1')
+      result.append(
+        createElement(this.document, 'p', 'result-label', state.status === 'won' ? 'Keep restored' : 'Journey ended'),
+        createElement(this.document, 'h2', 'result-title', state.status === 'won' ? 'The light returns' : 'Darkness falls'),
+      )
+      const button = createElement(this.document, 'button', 'primary-button', 'Try again')
+      button.type = 'button'
+      button.addEventListener('click', this.gameView.restart)
+      result.append(button)
+      host.append(result)
+    }
+
+    if (shouldFocus) {
+      host.children[0].focus()
+    }
   }
 
   createSprite(source, alt, className) {
@@ -141,17 +245,7 @@ export class DomRenderer {
     return contents.join(', ')
   }
 
-  createSidePanel(state, handlers) {
-    const panel = createElement(this.document, 'aside', 'side-panel')
-    const stats = createElement(this.document, 'div', 'stats')
-    stats.append(
-      this.createStat('Light', `${state.player.health}/${state.player.maxHealth}`),
-      this.createStat('Shards', `${state.player.shards}/3`),
-      this.createStat('Steps', String(state.turn)),
-    )
-
-    const message = createElement(this.document, 'p', 'game-message', state.message)
-    message.setAttribute('role', 'status')
+  createLegend() {
     const legend = createElement(this.document, 'div', 'legend')
     legend.append(
       createElement(this.document, 'h2', 'panel-title', 'Field notes'),
@@ -159,39 +253,22 @@ export class DomRenderer {
       createElement(this.document, 'p', 'legend-line', '◆ Living shadow — costs one light'),
       createElement(this.document, 'p', 'legend-line', '◌ Portal — your final destination'),
     )
-
-    const controls = this.createTouchControls(handlers)
-    panel.append(stats, message, legend, controls)
-
-    if (state.status !== 'playing') {
-      const result = createElement(this.document, 'div', 'result-card')
-      result.append(
-        createElement(this.document, 'p', 'result-label', state.status === 'won' ? 'Keep restored' : 'Journey ended'),
-        createElement(this.document, 'h2', 'result-title', state.status === 'won' ? 'The light returns' : 'Darkness falls'),
-      )
-      const button = createElement(this.document, 'button', 'primary-button', 'Try again')
-      button.type = 'button'
-      button.addEventListener('click', handlers.start)
-      result.append(button)
-      panel.append(result)
-    }
-
-    return panel
+    return legend
   }
 
-  createStat(label, value) {
+  createStat(stats, label) {
     const stat = createElement(this.document, 'div', 'stat')
-    stat.append(
-      createElement(this.document, 'span', 'stat-label', label),
-      createElement(this.document, 'strong', 'stat-value', value),
-    )
-    return stat
+    const value = createElement(this.document, 'strong', 'stat-value')
+    stat.append(createElement(this.document, 'span', 'stat-label', label), value)
+    stats.append(stat)
+    return value
   }
 
   createTouchControls(handlers) {
     const controls = createElement(this.document, 'div', 'touch-controls')
     controls.setAttribute('role', 'group')
     controls.setAttribute('aria-label', 'Movement controls')
+    const buttons = []
     const definitions = [
       ['up', '↑'],
       ['left', '←'],
@@ -204,8 +281,15 @@ export class DomRenderer {
       button.type = 'button'
       button.setAttribute('aria-label', `Move ${direction}`)
       button.addEventListener('click', () => handlers.move(direction))
+      buttons.push(button)
       controls.append(button)
     })
-    return controls
+    return { controls, buttons }
+  }
+
+  setFullscreenState(isFullscreen) {
+    if (!this.gameView) return
+    this.gameView.fullscreenButton.textContent = isFullscreen ? 'Exit fullscreen' : 'Fullscreen'
+    this.gameView.fullscreenButton.setAttribute('aria-pressed', String(isFullscreen))
   }
 }

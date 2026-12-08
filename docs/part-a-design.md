@@ -30,7 +30,7 @@ Visual feedback includes a pulsing portal, floating shard glow, drifting hazards
 - Arrow functions preserve controller context in event handlers and create item/touch actions.
 - `Game.subscribe()` returns a closure that removes exactly the listener captured by that call.
 - Web API dependencies are injected into `DomRenderer` and `GameController`, allowing document, elements and fullscreen methods to be mocked in Node tests.
-- Model classes do not access the DOM. Rendering depends on a read-only state snapshot and handler functions.
+- Model classes do not access the DOM. Rendering depends on a read-only state snapshot and handler functions; the renderer retains the game screen and updates only changed cells and values.
 
 ### 4. Planned test files
 
@@ -108,7 +108,7 @@ describe('GameController', () => {
 4. Convert input to a direction and ask `Game` to move.
 5. Reject walls/bounds, or update player coordinates and turn count.
 6. Resolve item, hazard and portal rules for the new location.
-7. Publish state and rebuild the semantic map/status DOM.
+7. Publish state and update the retained semantic map/status DOM without replacing focused controls.
 8. If won or lost, show the result and restart action; otherwise return to step 3.
 
 ### 7. Definition of done
