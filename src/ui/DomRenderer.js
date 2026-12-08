@@ -9,17 +9,21 @@ export class DomRenderer {
   constructor({ documentRef, root }) {
     this.document = documentRef
     this.root = root
+    this.previousStatus = null
   }
 
   render(state, handlers) {
+    const animateGameEntry = this.previousStatus === 'welcome' && state.status === 'playing'
     this.root.replaceChildren()
 
     if (state.status === 'welcome') {
       this.renderWelcome(handlers)
+      this.previousStatus = state.status
       return
     }
 
-    this.renderGame(state, handlers)
+    this.renderGame(state, handlers, animateGameEntry)
+    this.previousStatus = state.status
   }
 
   renderWelcome(handlers) {
@@ -45,8 +49,9 @@ export class DomRenderer {
     this.root.append(screen)
   }
 
-  renderGame(state, handlers) {
-    const screen = createElement(this.document, 'section', `screen game-screen screen-enter status-${state.status}`)
+  renderGame(state, handlers, animateEntry = false) {
+    const entryClass = animateEntry ? ' screen-enter' : ''
+    const screen = createElement(this.document, 'section', `screen game-screen status-${state.status}${entryClass}`)
     const header = createElement(this.document, 'header', 'game-header')
     const heading = createElement(this.document, 'div', 'heading-group')
     heading.append(

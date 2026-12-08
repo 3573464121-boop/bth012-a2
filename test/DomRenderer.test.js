@@ -34,6 +34,29 @@ describe('DomRenderer', () => {
     expect(root.findAllByClass('sprite-shard')).toHaveLength(3)
   })
 
+  it('animates the game screen only when entering from the welcome screen', () => {
+    const documentRef = new MockDocument()
+    const root = new MockElement('main')
+    const renderer = new DomRenderer({ documentRef, root })
+    const game = new Game()
+    const handlers = {
+      start: vi.fn(),
+      move: vi.fn(),
+      fullscreen: vi.fn(),
+    }
+
+    renderer.render(game.getState(), handlers)
+    game.start()
+    renderer.render(game.getState(), handlers)
+
+    expect(root.findByClass('game-screen').className).toContain('screen-enter')
+
+    game.move('right')
+    renderer.render(game.getState(), handlers)
+
+    expect(root.findByClass('game-screen').className).not.toContain('screen-enter')
+  })
+
   it('wires touch movement buttons through a closure', () => {
     const documentRef = new MockDocument()
     const root = new MockElement('main')
