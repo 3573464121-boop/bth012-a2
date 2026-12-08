@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Lantern bearer</title>
+  <defs>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#fff5af"/>
+      <stop offset=".45" stop-color="#e6b94d" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#e6b94d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="65" cy="49" r="28" fill="url(#glow)"/>
+  <path d="M29 84c2-24 7-40 21-44 14 6 19 22 21 44z" fill="#25303a" stroke="#a69570" stroke-width="3"/>
+  <circle cx="50" cy="29" r="12" fill="#c7b18a"/>
+  <path d="M37 29c1-17 25-18 27 0-8-5-18-5-27 0" fill="#151c23"/>
+  <path d="M62 49h17v25H62z" fill="#4c3715" stroke="#e7c66d" stroke-width="3"/>
+  <path d="M66 55h9v13h-9z" fill="#fff0a3"/>
+  <path d="M66 49c0-9 9-9 9 0" fill="none" stroke="#e7c66d" stroke-width="3"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Living shadow</title>
+  <defs>
+    <radialGradient id="shade">
+      <stop stop-color="#7a264a"/>
+      <stop offset="1" stop-color="#160e1d"/>
+    </radialGradient>
+  </defs>
+  <path d="M16 79c12-18 4-32 14-51 10-20 37-21 45 1 6 17-1 29 10 50-14 15-55 15-69 0z" fill="url(#shade)" stroke="#ac4b73" stroke-width="3"/>
+  <path d="M36 45 47 51 35 56M65 45 54 51l12 5" fill="none" stroke="#f0b5d2" stroke-linecap="round" stroke-width="5"/>
+</svg>

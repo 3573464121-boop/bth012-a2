@@ -1,0 +1,32 @@
+# Lumen Keep: The Last Lantern
+
+An original keyboard-controlled web adventure created for BTH012 Assignment 2. Guide the last lantern bearer through a ruined 7×7 keep, collect three light shards, survive living shadows, and return to the northern portal.
+
+## Run locally
+
+```console
+npm install
+npm run dev
+```
+
+Open <http://localhost:4173>. Move with the arrow keys or WASD. Press `F` to enter or leave fullscreen. Touch controls are also available.
+
+## Quality checks
+
+```console
+npm run check
+```
+
+The project uses native JavaScript ES modules, HTML5 DOM APIs and CSS. No runtime framework is required.
+
+## Structure
+
+- `src/models/` contains `World`, `Location`, `Item`, `Hazard`, and `Player`.
+- `src/Game.js` owns the game rules and state transitions.
+- `src/ui/` contains DOM rendering and input control.
+- `test/` contains unit and mocked Web API/DOM tests.
+- `docs/` contains the Part A design and submission material.
+
+## License
+
+MIT

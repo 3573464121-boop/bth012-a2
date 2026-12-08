@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Ancient portal</title>
+  <defs>
+    <radialGradient id="light">
+      <stop stop-color="#fff6b5" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#d6a843" stop-opacity=".05"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="50" r="44" fill="url(#light)"/>
+  <circle cx="50" cy="50" r="32" fill="none" stroke="#e7c66d" stroke-width="5" stroke-dasharray="5 7"/>
+  <circle cx="50" cy="50" r="20" fill="none" stroke="#fff0a3" stroke-width="3"/>
+  <path d="M50 21v10M50 69v10M21 50h10M69 50h10" stroke="#fff0a3" stroke-linecap="round" stroke-width="4"/>
+</svg>

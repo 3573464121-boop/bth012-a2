@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Light shard</title>
+  <defs>
+    <linearGradient id="crystal" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".45" stop-color="#9ce7ff"/>
+      <stop offset="1" stop-color="#487da9"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 4 78 40 58 95 23 63 30 22z" fill="url(#crystal)" stroke="#d9f8ff" stroke-width="4"/>
+  <path d="m30 22 29 22-9-40M23 63l36-19 19-4M58 95l1-51" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+</svg>
